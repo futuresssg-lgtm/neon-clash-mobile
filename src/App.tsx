@@ -37,7 +37,7 @@ export default function App() {
   }
   return <main className="arcade-shell">
     <canvas ref={canvas} className="fight-canvas" aria-label="Neon Clash 原创格斗游戏画面" />
-    <div className="orientation-hint"><span>↻</span><strong>请旋转手机</strong><small>横屏进入格斗</small></div>
+    <div className="orientation-hint"><span>↻</span><strong>竖屏也可操作</strong><small>横屏体验更佳</small></div>
     <div className="top-tools">
       <button onClick={() => setMode(mode === 'ai' ? 'local' : mode === 'local' ? 'training' : 'ai')}>{mode === 'ai' ? 'AI 对战' : mode === 'local' ? '本地双人' : '训练模式'}</button>
       <button className={easy ? 'selected' : ''} onClick={() => setEasy(!easy)}>简易输入</button>

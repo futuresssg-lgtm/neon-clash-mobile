@@ -236,6 +236,7 @@ export class FightGame {
   private readonly koArt = new Image()
   private readonly resizeHandler = () => this.resize()
   private readonly keyHandler = (event:KeyboardEvent) => this.onKey(event)
+  private resizeObserver:ResizeObserver|null = null
 
   constructor(canvas:HTMLCanvasElement) {
     this.canvas = canvas
@@ -253,8 +254,14 @@ export class FightGame {
     if (this.running) return
     this.running = true
     window.addEventListener('resize',this.resizeHandler)
+    window.addEventListener('orientationchange',this.resizeHandler)
+    window.visualViewport?.addEventListener('resize',this.resizeHandler)
     window.addEventListener('keydown',this.keyHandler)
     window.addEventListener('keyup',this.keyHandler)
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(this.resizeHandler)
+      this.resizeObserver.observe(this.canvas)
+    }
     this.resize()
     this.raf = requestAnimationFrame(this.loop)
   }
@@ -262,8 +269,12 @@ export class FightGame {
     this.running = false
     cancelAnimationFrame(this.raf)
     window.removeEventListener('resize',this.resizeHandler)
+    window.removeEventListener('orientationchange',this.resizeHandler)
+    window.visualViewport?.removeEventListener('resize',this.resizeHandler)
     window.removeEventListener('keydown',this.keyHandler)
     window.removeEventListener('keyup',this.keyHandler)
+    this.resizeObserver?.disconnect()
+    this.resizeObserver = null
   }
   setDebug(value:boolean) { this.debug=value }
   setEasyInput(value:boolean) { this.easy=value }
@@ -289,13 +300,17 @@ export class FightGame {
   }
   private resize() {
     const dpr=Math.min(devicePixelRatio,2)
-    this.canvas.width=Math.max(1,Math.round(innerWidth*dpr))
-    this.canvas.height=Math.max(1,Math.round(innerHeight*dpr))
+    const width=this.canvas.clientWidth || window.visualViewport?.width || innerWidth
+    const height=this.canvas.clientHeight || window.visualViewport?.height || innerHeight
+    const pixelWidth=Math.max(1,Math.round(width*dpr))
+    const pixelHeight=Math.max(1,Math.round(height*dpr))
+    if(this.canvas.width!==pixelWidth)this.canvas.width=pixelWidth
+    if(this.canvas.height!==pixelHeight)this.canvas.height=pixelHeight
     this.c.imageSmoothingEnabled=true
   }
   private loop = (now:number) => {
     if (!this.running) return
-    if(document.hidden||matchMedia('(orientation: portrait)').matches){this.last=now;this.acc=0;this.render();this.raf=requestAnimationFrame(this.loop);return}
+    if(document.hidden){this.last=now;this.acc=0;this.render();this.raf=requestAnimationFrame(this.loop);return}
     if (!this.last) this.last=now
     this.acc += Math.min(100,now-this.last)
     this.last=now
